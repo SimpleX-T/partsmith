@@ -108,3 +108,11 @@ describe("line followers", () => {
     expect(r.analysis.issues.filter((i) => i.severity === "error")).toEqual([]);
   });
 });
+
+describe("motors on a 2S pack", () => {
+  it("keeps the motor driver on the pack so stall current can't brown out the logic rail", () => {
+    const r = plan("Arduino Nano line-following robot with 2 TT motors, running on a 2S LiPo");
+    expect(r.analysis.issues.some((i) => i.code === "OVERCURRENT" || /overload/i.test(i.title))).toBe(false);
+    expect(r.analysis.issues.filter((i) => i.severity === "error")).toEqual([]);
+  });
+});

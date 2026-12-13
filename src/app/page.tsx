@@ -245,6 +245,7 @@ export default function Workbench() {
                         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                           <p className="silk-label">Power tree</p>
                           <p className="text-xs text-silk-faint">Trace width follows current. Red traces are overloaded.</p>
+                          <p className="w-full text-xs text-silk-faint sm:hidden">Swipe sideways to follow the whole tree.</p>
                         </div>
                         <PowerTree build={build} analysis={analysis} refs={refs} onSelect={onFocus} />
                       </section>

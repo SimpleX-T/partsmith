@@ -342,8 +342,10 @@ export function plan(text: string): PlanResult {
     const item: BuildItem = { key, partId: part.id, qty: need.qty, role: need.role };
     if (part.motor && part.motor.kind !== "servo") {
       // Small DC loads (pumps, 6 V motors) shouldn't see a 12 V supply: use a ~5 V rail if the build has one.
+      // Modest overvoltage (6 V motors on a 2S pack) stays on the pack with a PWM cap, as builders do:
+      // sharing the logic regulator would brown out the controller at stall.
       const rootV = powerPlan.root ? analyze(build).supplyOf[powerPlan.root] : null;
-      const tooHot = part.motor.kind === "dc" && rootV && rootV.max > part.motor.ratedV.max * 1.2;
+      const tooHot = part.motor.kind === "dc" && rootV && rootV.max > part.motor.ratedV.max * 1.5;
       const lowRail = tooHot ? build.items.find((i) => { const ip = mustPart(i.partId); const v = ip.regulator ? (typeof ip.regulator.vout === "number" ? ip.regulator.vout : i.setV) : undefined; return v != null && v >= part.motor!.ratedV.min && v <= part.motor!.ratedV.max; }) : undefined;
       const feed = lowRail?.key ?? powerPlan.root;
       item.power = feed;
