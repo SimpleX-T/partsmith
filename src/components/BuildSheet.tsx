@@ -46,10 +46,11 @@ export function BuildSheet({ build, analysis, refs, quotes, focus, onSwap, onQty
         if (!rows.length) return null;
         return (
           <section key={g.id} aria-label={g.label}>
-            <div className="flex items-baseline gap-3 border-b border-mask-line/70 bg-mask-raised/40 px-4 py-2">
+            {/* Animates with the rows so a heading never sits on a row mid-reflow. */}
+            <motion.div layout="position" className="flex items-baseline gap-3 border-b border-mask-line/70 bg-mask-raised/40 px-4 py-2">
               <h3 className="font-display text-sm font-semibold uppercase tracking-[0.12em] text-silk">{g.label}</h3>
               <span className="text-xs text-silk-faint">{g.hint}</span>
-            </div>
+            </motion.div>
             {rows.map((it) => {
               const p = getPart(it.partId)!;
               const s = sev(it.key);

@@ -88,3 +88,23 @@ describe("planner end-to-end", () => {
     expect(ids).toEqual(expect.arrayContaining(["arduino-nano", "hc-sr04", "lcd1602-i2c"]));
   });
 });
+
+describe("line followers", () => {
+  const ids = (t: string) => plan(t).build.items;
+  it("adds three line sensors by default", () => {
+    const it = ids("Arduino Nano line-following robot with 2 TT motors, running on a 2S LiPo").find((i) => i.partId === "tcrt5000-module");
+    expect(it?.qty).toBe(3);
+  });
+  it("respects a stated sensor count", () => {
+    expect(ids("line follower with 5 IR sensors and an Uno").find((i) => i.partId === "tcrt5000-module")?.qty).toBe(5);
+  });
+  it("uses a named QTR array instead of single sensors", () => {
+    const items = ids("fast line follower robot with a QTR-8A array and a Pico");
+    expect(items.some((i) => i.partId === "qtr-8a")).toBe(true);
+    expect(items.some((i) => i.partId === "tcrt5000-module")).toBe(false);
+  });
+  it("comes out clean", () => {
+    const r = plan("Arduino Nano line-following robot with 2 TT motors, running on a 2S LiPo");
+    expect(r.analysis.issues.filter((i) => i.severity === "error")).toEqual([]);
+  });
+});

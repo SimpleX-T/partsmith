@@ -214,6 +214,22 @@ export const CATALOG: Part[] = [
     price: 3, specs: { Range: "2–450 cm" },
   }),
   part({
+    id: "tcrt5000-module", breakout: true, name: "TCRT5000 IR Line Sensor Module", mpn: "TCRT5000", manufacturer: "Generic",
+    category: "sensor", description: "IR reflectance sensor with LM393 comparator; digital out with a sensitivity trimmer. Use 2–5 across a line.",
+    tags: ["line", "line-follower", "reflectance", "ir", "robot", "low-cost", "beginner"],
+    supply: [s(3.3, 5.5)], logic: "vcc", current: { typ: 18, max: 30 }, interfaces: ["gpio"], pins: 1,
+    price: 0.6, specs: { "Sensing distance": "1–25 mm (best ~2 mm)", Output: "Digital (LM393), plus analog AO" },
+    notes: ["Mount 2–5 mm above the floor; set the trimmer on the actual track surface."],
+  }),
+  part({
+    id: "qtr-8a", name: "QTR-8A Reflectance Sensor Array", mpn: "960", manufacturer: "Pololu",
+    category: "sensor", description: "Eight IR reflectance sensors on a 9.5 mm pitch, analog outputs. For fast, smooth line following.",
+    tags: ["line", "line-follower", "reflectance", "ir", "robot", "array", "analog"],
+    supply: [s(3.3, 5.0)], logic: "vcc", current: { typ: 100, max: 100 }, interfaces: ["analog"], pins: 8,
+    price: 9.95, specs: { Sensors: "8 × QRE1113", Pitch: "9.525 mm", Output: "Analog, 0–Vcc" },
+    notes: ["Needs 8 analog inputs, or drive fewer channels; LEDs can be switched off via the LEDON pin to save power."],
+  }),
+  part({
     id: "ina219-adafruit", name: "INA219 Current / Power Monitor", mpn: "904", manufacturer: "Adafruit",
     category: "sensor", description: "High-side current and bus voltage, up to 26 V / ±3.2 A.",
     tags: ["current", "power", "voltage", "energy", "battery-monitor"],

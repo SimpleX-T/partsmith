@@ -49,6 +49,8 @@ export default function Workbench() {
   const buildRef = useRef<Build | null>(null);
   buildRef.current = build;
   const [aiReady, setAiReady] = useState<AiResult | null>(null);
+  // Bumped when a plan replaces the whole build: the sheet remounts instead of sliding rows between unrelated builds.
+  const [gen, setGen] = useState(0);
 
   const analysis = useMemo(() => (build ? analyze(build) : null), [build]);
   const refs = useMemo(() => (build ? designators(build) : {}), [build]);
@@ -116,14 +118,14 @@ export default function Workbench() {
           if (ev.type === "status" || ev.type === "tool") setLog((l) => [...l, { kind: ev.type, text: ev.text }]);
           if (ev.type === "result" && ev.draft) {
             draftRef.current = ev.build;
-            setHistory([]); setBuild(ev.build); setSource({ kind: "rules" }); setPhase("refining");
+            setHistory([]); setBuild(ev.build); setGen((g) => g + 1); setSource({ kind: "rules" }); setPhase("refining");
           } else if (ev.type === "result") {
             const ai: AiResult = { build: ev.build, model: ev.model, notes: ev.notes, steps: ev.steps };
             const untouched = !draftRef.current || buildRef.current === draftRef.current;
             if (ev.source === "rules") setSource({ kind: "rules" });
             else if (untouched) applyAi(ai, !!draftRef.current);
             else setAiReady(ai);
-            if (!draftRef.current && ev.source === "rules") { setHistory([]); setBuild(ev.build); }
+            if (!draftRef.current && ev.source === "rules") { setHistory([]); setBuild(ev.build); setGen((g) => g + 1); }
           }
         }
       }
@@ -139,6 +141,7 @@ export default function Workbench() {
   /** Swap in the AI's build. The draft (or the user's edits) stays one Undo away. */
   function applyAi(ai: AiResult, overDraft: boolean) {
     if (overDraft) commit(ai.build); else { setHistory([]); setBuild(ai.build); }
+    setGen((g) => g + 1);
     setSource({ kind: "ai", model: ai.model }); setNotes(ai.notes ?? null); setAiReady(null);
     setLog((l) => [...l, ...ai.steps.map((s) => ({ kind: "tool" as const, text: `Fixed: ${s.fix}` })), ...(overDraft ? [{ kind: "status" as const, text: `${ai.model ?? "The AI"} revised the draft. Undo brings the draft back.` }] : [])]);
   }
@@ -235,7 +238,7 @@ export default function Workbench() {
 
                   <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
                     <div className="min-w-0 space-y-6">
-                      <BuildSheet build={build} analysis={analysis} refs={refs} quotes={quotes} focus={focus}
+                      <BuildSheet key={gen} build={build} analysis={analysis} refs={refs} quotes={quotes} focus={focus}
                         onSwap={(key) => setDrawer({ mode: "swap", key })} onQty={(key, qty) => patch(key, { qty })} onRemove={remove}
                         onPower={(key, power, rail) => patch(key, { power, rail })} />
                       <section aria-label="Power tree" className="rounded-lg border border-mask-line bg-mask-deep/50 p-4">

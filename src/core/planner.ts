@@ -35,7 +35,7 @@ const ALIASES: Array<[RegExp, string]> = (
     ["nrf52840|nrf52|feather", "feather-nrf52840"],
     ["bme280", "bme280-adafruit"], ["sht31|sht3x", "sht31-adafruit"], ["dht22|dht11|am2302|dht", "dht22"], ["ds18b20", "ds18b20-probe"],
     ["mpu-?6050|gy-?521", "mpu6050-gy521"], ["bno055", "bno055-adafruit"], ["vl53l0x|tof sensor|lidar", "vl53l0x-adafruit"],
-    ["hc-?sr04", "hc-sr04"], ["rcwl-?1601", "rcwl-1601"], ["ina219", "ina219-adafruit"], ["acs712", "acs712-5a"], ["max3010[12]", "max30102"],
+    ["hc-?sr04", "hc-sr04"], ["tcrt-?5000", "tcrt5000-module"], ["qtr-?8a?|qtr", "qtr-8a"], ["rcwl-?1601", "rcwl-1601"], ["ina219", "ina219-adafruit"], ["acs712", "acs712-5a"], ["max3010[12]", "max30102"],
     ["bh1750", "bh1750"], ["scd4[01]", "scd40-adafruit"], ["pms5003|pms7003", "pms5003"], ["neo-?6m|neo-?m8n", "neo6m-gps"], ["hx711|load cell", "hx711"],
     ["inmp441", "inmp441"], ["hc-?sr501", "hc-sr501"], ["mq-?2\\b", "mq2"], ["ads1115", "ads1115-adafruit"],
     ["ssd1306", "ssd1306-096"], ["sh1106", "sh1106-13"], ["st7789", "st7789-13"], ["ili9341", "ili9341-28"], ["1602|16x2|16 ?× ?2", "lcd1602-i2c"],
@@ -59,6 +59,7 @@ const FEATURES: Array<{ re: RegExp; need: Omit<Need, "qty">; qty?: (t: string) =
   { re: /temp|thermo|weather|climate|greenhouse|incubator/i, need: { role: "Temperature & humidity", category: "sensor", tags: ["temperature", "humidity"] } },
   { re: /humid/i, need: { role: "Temperature & humidity", category: "sensor", tags: ["humidity"] } },
   { re: /pressure|barometer|altitude|altimeter/i, need: { role: "Pressure / altitude", category: "sensor", tags: ["pressure"] } },
+  { re: /line[- ]?(follow|track|trac)|follows? (a |the )?line/i, need: { role: "Line sensing", category: "sensor", tags: ["line"] }, qty: (t) => { const m = t.match(/(\d+|two|three|four|five)\s+(ir |line |tcrt\w* )?sensors?/i); const w: Record<string, number> = { two: 2, three: 3, four: 4, five: 5 }; return m ? (w[m[1].toLowerCase()] ?? Math.min(8, parseInt(m[1], 10) || 3)) : 3; } },
   { re: /distance|obstacle|ultrasonic|parking|range ?finder|proximity/i, need: { role: "Distance sensing", category: "sensor", tags: ["distance"] } },
   { re: /heart|pulse|spo2|oxim/i, need: { role: "Heart rate / SpO₂", category: "sensor", tags: ["heart-rate"] } },
   { re: /co2|carbon dioxide|ventilation/i, need: { role: "CO₂", category: "sensor", tags: ["co2"] } },
@@ -183,7 +184,7 @@ function pickForNeed(need: Need, mcu: Part, req: Requirements): Part | undefined
   // Map broad tags to the role's natural first choice.
   const prefer: Record<string, string> = {
     wheel: req.power === "battery" && !req.volts.some((v) => v > 6) ? "tt-motor" : "tt-motor", nema17: "nema17-17hs4401", pump: "pump-5v",
-    "load-cell": "hx711", soil: "soil-capacitive", oled: lv < 4 ? "ssd1306-096" : "lcd1602-i2c",
+    "load-cell": "hx711", soil: "soil-capacitive", line: "tcrt5000-module", oled: lv < 4 ? "ssd1306-096" : "lcd1602-i2c",
   };
   for (const t of need.tags) if (prefer[t]) return mustPart(prefer[t]);
   const hits = searchParts({ category: need.category, tags: need.tags, logicV: lv, supplyV: lv, limit: 5, text: req.traits.includes("cheap") ? "low-cost" : undefined });
