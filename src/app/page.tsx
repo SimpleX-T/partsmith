@@ -20,7 +20,9 @@ const EXAMPLES = [
   "Wearable heart-rate monitor with Bluetooth",
 ];
 
-type Phase = "idle" | "planning" | "done";
+/** planning: waiting for the first build. refining: draft shown, AI still working. */
+type Phase = "idle" | "planning" | "refining" | "done";
+type AiResult = { build: Build; model?: string; notes?: string; steps: Array<{ fix: string }> };
 interface LogLine { kind: "status" | "tool"; text: string }
 
 const buyLinks = (p: Part) => {
@@ -42,6 +44,11 @@ export default function Workbench() {
   const [copied, setCopied] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const fx = useCurrency();
+  // The rules draft as delivered; if the build still is this object, the user hasn't edited it.
+  const draftRef = useRef<Build | null>(null);
+  const buildRef = useRef<Build | null>(null);
+  buildRef.current = build;
+  const [aiReady, setAiReady] = useState<AiResult | null>(null);
 
   const analysis = useMemo(() => (build ? analyze(build) : null), [build]);
   const refs = useMemo(() => (build ? designators(build) : {}), [build]);
@@ -85,7 +92,7 @@ export default function Workbench() {
     abortRef.current?.abort();
     const ctl = new AbortController();
     abortRef.current = ctl;
-    setText(t); setPhase("planning"); setLog([]); setNotes(null);
+    setText(t); setPhase("planning"); setLog([]); setNotes(null); setAiReady(null); draftRef.current = null;
     try {
       const res = await fetch(`${API_BASE}/plan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }), signal: ctl.signal });
       if (!res.ok || !res.body) {
@@ -107,16 +114,33 @@ export default function Workbench() {
           if (!line.trim()) continue;
           const ev = JSON.parse(line);
           if (ev.type === "status" || ev.type === "tool") setLog((l) => [...l, { kind: ev.type, text: ev.text }]);
-          if (ev.type === "result") {
-            setHistory([]); setBuild(ev.build); setSource({ kind: ev.source, model: ev.model }); setNotes(ev.notes ?? null);
-            setLog((l) => [...l, ...ev.steps.map((s: { fix: string }) => ({ kind: "tool" as const, text: `Fixed: ${s.fix}` }))]);
+          if (ev.type === "result" && ev.draft) {
+            draftRef.current = ev.build;
+            setHistory([]); setBuild(ev.build); setSource({ kind: "rules" }); setPhase("refining");
+          } else if (ev.type === "result") {
+            const ai: AiResult = { build: ev.build, model: ev.model, notes: ev.notes, steps: ev.steps };
+            const untouched = !draftRef.current || buildRef.current === draftRef.current;
+            if (ev.source === "rules") setSource({ kind: "rules" });
+            else if (untouched) applyAi(ai, !!draftRef.current);
+            else setAiReady(ai);
+            if (!draftRef.current && ev.source === "rules") { setHistory([]); setBuild(ev.build); }
           }
         }
       }
       setPhase("done");
     } catch (e) {
-      if ((e as Error).name !== "AbortError") { setLog((l) => [...l, { kind: "status", text: "Lost the connection to the planner. Try again." }]); setPhase(build ? "done" : "idle"); }
+      if ((e as Error).name !== "AbortError") {
+        setLog((l) => [...l, { kind: "status", text: buildRef.current ? "Lost the connection to the AI planner; keeping the draft." : "Lost the connection to the planner. Try again." }]);
+        setPhase(buildRef.current ? "done" : "idle");
+      }
     }
+  }
+
+  /** Swap in the AI's build. The draft (or the user's edits) stays one Undo away. */
+  function applyAi(ai: AiResult, overDraft: boolean) {
+    if (overDraft) commit(ai.build); else { setHistory([]); setBuild(ai.build); }
+    setSource({ kind: "ai", model: ai.model }); setNotes(ai.notes ?? null); setAiReady(null);
+    setLog((l) => [...l, ...ai.steps.map((s) => ({ kind: "tool" as const, text: `Fixed: ${s.fix}` })), ...(overDraft ? [{ kind: "status" as const, text: `${ai.model ?? "The AI"} revised the draft. Undo brings the draft back.` }] : [])]);
   }
 
   const onFix = (fix: Fix) => build && commit(applyFix(build, fix));
@@ -180,7 +204,16 @@ export default function Workbench() {
           ) : (
             <motion.div key="bench" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <Prompt value={text} onChange={setText} onSubmit={run} busy={phase === "planning"} />
-              <SerialLog log={log} busy={phase === "planning"} source={source} />
+              <SerialLog log={log} busy={phase === "planning" || phase === "refining"} source={source} />
+              {aiReady && (
+                <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-gold/50 bg-gold/10 px-4 py-2.5 text-sm">
+                  <span className="text-silk">{aiReady.model ?? "The AI planner"} finished its version of this build. You’ve edited the draft, so it wasn’t applied.</span>
+                  <span className="flex gap-2">
+                    <ToolButton onClick={() => applyAi(aiReady, true)}>Show AI build</ToolButton>
+                    <ToolButton onClick={() => setAiReady(null)}>Keep mine</ToolButton>
+                  </span>
+                </div>
+              )}
 
               {phase === "planning" && !build && <PlanningSkeleton />}
 

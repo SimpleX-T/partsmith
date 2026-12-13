@@ -7,7 +7,7 @@ import { analyze, CATALOG, getPart, searchParts, type Analysis, type Build, type
 export type AgentEvent =
   | { type: "status"; text: string }
   | { type: "tool"; name: string; text: string }
-  | { type: "result"; source: "ai" | "rules"; model?: string; build: Build; analysis: Analysis; steps: Array<{ issue: string; fix: string }>; notes?: string };
+  | { type: "result"; source: "ai" | "rules"; model?: string; /** Rules-engine build sent at once while the AI works. */ draft?: boolean; build: Build; analysis: Analysis; steps: Array<{ issue: string; fix: string }>; notes?: string };
 
 export const itemSchema = z.object({
   key: z.string().describe("Unique key within the build, e.g. 'mcu', 'temp-1'"),

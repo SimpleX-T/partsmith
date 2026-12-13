@@ -9,7 +9,9 @@ export type { AgentEvent } from "./tools";
 // HF picks a provider per request; if a model errors, the next one in the chain takes over.
 
 const ROUTER = "https://router.huggingface.co/v1/chat/completions";
-const DEFAULT_MODELS = ["zai-org/GLM-5.3", "deepseek-ai/DeepSeek-V4.1-Flash", "openai/gpt-oss-120b"];
+// Measured on the router, Dec 2026: DeepSeek-V4.1-Flash ~100 s and thorough; gpt-oss-120b ~60 s but thinner;
+// GLM-5.3 thorough but often 3+ min. The page already shows the rules draft, so quality wins over speed here.
+const DEFAULT_MODELS = ["deepseek-ai/DeepSeek-V4.1-Flash", "openai/gpt-oss-120b", "zai-org/GLM-5.3"];
 const MAX_TURNS = 14;
 
 interface ToolCall { id: string; type: "function"; function: { name: string; arguments: string } }
@@ -80,6 +82,9 @@ export async function runAgent(text: string, emit: (e: AgentEvent) => void, conf
   const token = config.token;
   if (!token) return fallback("AI planner offline (no HF_TOKEN); used the rules engine.");
 
+  // Usable build right away; the AI result replaces it when it lands.
+  emit({ type: "result", source: "rules", draft: true, build: draft.build, analysis: draft.analysis, steps: draft.steps });
+
   const models = config.model ? [config.model, ...DEFAULT_MODELS.filter((m) => m !== config.model)] : DEFAULT_MODELS;
   const { tools, state } = plannerTools(emit);
   const wireTools = tools.map(toOpenAiTool);
@@ -90,7 +95,7 @@ export async function runAgent(text: string, emit: (e: AgentEvent) => void, conf
 
   let m = 0;
   let finalText = "";
-  emit({ type: "status", text: `Planning with ${shortName(models[0])}` });
+  emit({ type: "status", text: `Draft ready. ${shortName(models[0])} is reviewing it (about 1–2 min); you can keep working.` });
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     let choice;
