@@ -183,7 +183,7 @@ function pickForNeed(need: Need, mcu: Part, req: Requirements): Part | undefined
   // Map broad tags to the role's natural first choice.
   const prefer: Record<string, string> = {
     wheel: req.power === "battery" && !req.volts.some((v) => v > 6) ? "tt-motor" : "tt-motor", nema17: "nema17-17hs4401", pump: "pump-5v",
-    "load-cell": "hx711", oled: lv < 4 ? "ssd1306-096" : "lcd1602-i2c",
+    "load-cell": "hx711", soil: "soil-capacitive", oled: lv < 4 ? "ssd1306-096" : "lcd1602-i2c",
   };
   for (const t of need.tags) if (prefer[t]) return mustPart(prefer[t]);
   const hits = searchParts({ category: need.category, tags: need.tags, logicV: lv, supplyV: lv, limit: 5, text: req.traits.includes("cheap") ? "low-cost" : undefined });
@@ -340,14 +340,19 @@ export function plan(text: string): PlanResult {
     const key = uniqueKey(build, part.id);
     const item: BuildItem = { key, partId: part.id, qty: need.qty, role: need.role };
     if (part.motor && part.motor.kind !== "servo") {
-      item.power = powerPlan.root;
-      const supply = powerPlan.root ? analyze(build).supplyOf[powerPlan.root] : null;
+      // Small DC loads (pumps, 6 V motors) shouldn't see a 12 V supply: use a ~5 V rail if the build has one.
+      const rootV = powerPlan.root ? analyze(build).supplyOf[powerPlan.root] : null;
+      const tooHot = part.motor.kind === "dc" && rootV && rootV.max > part.motor.ratedV.max * 1.2;
+      const lowRail = tooHot ? build.items.find((i) => { const ip = mustPart(i.partId); const v = ip.regulator ? (typeof ip.regulator.vout === "number" ? ip.regulator.vout : i.setV) : undefined; return v != null && v >= part.motor!.ratedV.min && v <= part.motor!.ratedV.max; }) : undefined;
+      const feed = lowRail?.key ?? powerPlan.root;
+      item.power = feed;
+      const supply = feed ? analyze(build).supplyOf[feed] : null;
       const drv = pickDriver(part, supply, need.qty);
       if (drv) {
         const dk = uniqueKey(build, drv.id);
         const perBoard = drv.driver!.channels;
         const needCh = (part.motor.kind === "stepper-bipolar" ? 2 : part.motor.kind === "stepper-unipolar" ? 4 : 1) * need.qty;
-        build.items.push({ key: dk, partId: drv.id, qty: Math.max(1, Math.ceil(needCh / perBoard)), role: "Motor driver", power: powerPlan.root, why: `Drives ${need.qty}× ${part.name}.` });
+        build.items.push({ key: dk, partId: drv.id, qty: Math.max(1, Math.ceil(needCh / perBoard)), role: "Motor driver", power: feed, why: `Drives ${need.qty}× ${part.name}.` });
         item.via = dk;
         item.power = dk;
       }

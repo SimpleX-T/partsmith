@@ -32,7 +32,7 @@ export default function Workbench() {
   const [log, setLog] = useState<LogLine[]>([]);
   const [build, setBuild] = useState<Build | null>(null);
   const [history, setHistory] = useState<Build[]>([]);
-  const [source, setSource] = useState<"ai" | "rules" | null>(null);
+  const [source, setSource] = useState<{ kind: "ai" | "rules"; model?: string } | null>(null);
   const [notes, setNotes] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<DrawerMode>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -105,7 +105,7 @@ export default function Workbench() {
           const ev = JSON.parse(line);
           if (ev.type === "status" || ev.type === "tool") setLog((l) => [...l, { kind: ev.type, text: ev.text }]);
           if (ev.type === "result") {
-            setHistory([]); setBuild(ev.build); setSource(ev.source); setNotes(ev.notes ?? null);
+            setHistory([]); setBuild(ev.build); setSource({ kind: ev.source, model: ev.model }); setNotes(ev.notes ?? null);
             setLog((l) => [...l, ...ev.steps.map((s: { fix: string }) => ({ kind: "tool" as const, text: `Fixed: ${s.fix}` }))]);
           }
         }
@@ -258,7 +258,7 @@ function Prompt({ value, onChange, onSubmit, busy, large }: { value: string; onC
   );
 }
 
-function SerialLog({ log, busy, source }: { log: LogLine[]; busy: boolean; source: "ai" | "rules" | null }) {
+function SerialLog({ log, busy, source }: { log: LogLine[]; busy: boolean; source: { kind: "ai" | "rules"; model?: string } | null }) {
   if (!log.length && !busy) return null;
   return (
     <div className="mt-3 rounded-md border border-mask-line/70 bg-mask-deep/70 px-4 py-2.5 font-mono text-xs leading-relaxed" aria-live="polite">
@@ -266,7 +266,7 @@ function SerialLog({ log, busy, source }: { log: LogLine[]; busy: boolean; sourc
         <p key={i} className={l.kind === "status" ? "text-silk-dim" : "text-silk-faint"}><span className="text-gold">›</span> {l.text}</p>
       ))}
       {busy && <p className="text-silk-faint"><span className="text-gold">›</span> <span className="caret">▍</span></p>}
-      {!busy && source && <p className="mt-1 text-silk-faint">Planned by {source === "ai" ? "Claude + compatibility engine" : "the rules engine"}.</p>}
+      {!busy && source && <p className="mt-1 text-silk-faint">Planned by {source.kind === "ai" ? `${source.model ?? "the AI planner"} + compatibility engine` : "the rules engine"}.</p>}
     </div>
   );
 }

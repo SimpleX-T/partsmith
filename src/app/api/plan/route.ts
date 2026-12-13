@@ -1,7 +1,7 @@
 import { runAgent, type AgentEvent } from "@/server/agent";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 // Streams newline-delimited JSON events: status → tool calls → result.
 export async function POST(req: Request) {

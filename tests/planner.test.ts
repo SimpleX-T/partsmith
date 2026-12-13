@@ -74,6 +74,15 @@ describe("planner end-to-end", () => {
     expect(mustPart(r.build.items.find((i) => i.key === steppers.via)!.partId).driver!.drives).toContain("stepper-bipolar");
   });
 
+  it("plant waterer on 12 V: real soil sensor, pump kept off the 12 V rail", () => {
+    const r = plan("ESP32 plant waterer with a soil sensor and a 5V pump, runs off a 12V adapter");
+    expect(r.build.items.some((i) => i.partId === "soil-capacitive")).toBe(true);
+    expect(r.build.items.some((i) => i.partId === "ds18b20-probe")).toBe(false);
+    const pump = r.build.items.find((i) => i.partId === "pump-5v")!;
+    expect(r.analysis.supplyOf[pump.key]!.max).toBeLessThanOrEqual(6);
+    expect(r.analysis.issues.filter((i) => i.severity !== "info")).toEqual([]);
+  });
+
   it("respects named parts", () => {
     const ids = partIds(PROMPTS[3]);
     expect(ids).toEqual(expect.arrayContaining(["arduino-nano", "hc-sr04", "lcd1602-i2c"]));

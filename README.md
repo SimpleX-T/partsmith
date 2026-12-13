@@ -34,6 +34,6 @@ pnpm test        # engine + planner suite
 pnpm dev         # UI at http://localhost:3000
 ```
 
-The AI planner (Claude) is optional: `ant auth login` or set `ANTHROPIC_API_KEY`. Without it, the deterministic planner runs.
+The AI planner runs on Hugging Face Inference Providers: put `HF_TOKEN=hf_...` in `.env.local` (optionally `HF_MODEL`, default `zai-org/GLM-5.3`, falling back to DeepSeek-V4.1-Flash and gpt-oss-120b). Without a token, the deterministic planner runs.
 
 Catalog prices are single-unit estimates in USD. Live distributor pricing is used when `DIGIKEY_CLIENT_ID`/`DIGIKEY_CLIENT_SECRET` or `MOUSER_API_KEY` are set.
