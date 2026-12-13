@@ -8,8 +8,10 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "plan": "tsx scripts/plan.ts"
+    "typecheck": "tsc --noEmit && tsc -p worker",
+    "dev:api": "wrangler dev --port 8787",
+    "build:pages": "STATIC_EXPORT=1 next build",
+    "deploy:api": "wrangler deploy"
   },
   "dependencies": {
     "motion": "^15.0.2",
@@ -28,6 +30,8 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
-  }
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "packageManager": "pnpm@10.26.1"
 }

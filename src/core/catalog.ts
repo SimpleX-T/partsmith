@@ -106,7 +106,7 @@ export const CATALOG: Part[] = [
     specs: { CPU: "Cortex-M4 @ 48 MHz", Radio: "ESP32-S3 coprocessor" },
   }),
   part({
-    id: "stm32-bluepill", name: "STM32F103C8 \"Blue Pill\"", mpn: "STM32F103C8T6", manufacturer: "STMicroelectronics",
+    id: "stm32-bluepill", breakout: true, name: "STM32F103C8 \"Blue Pill\"", mpn: "STM32F103C8T6", manufacturer: "STMicroelectronics",
     category: "mcu", description: "72 MHz Cortex-M3 with 5 V-tolerant pins (FT). Cheap, fast, CAN-capable.",
     tags: ["stm32", "arm", "can", "low-cost", "5v-tolerant"],
     supply: [s(4.75, 5.25, "5V / USB"), s(3.0, 3.6, "3.3 pin")], logic: 3.3, fiveVTolerant: true,
@@ -141,7 +141,7 @@ export const CATALOG: Part[] = [
     specs: { Temp: "−40…85 °C ±1", Humidity: "±3 %RH", Pressure: "300–1100 hPa" },
   }),
   part({
-    id: "bme280-gy", name: "GY-BME280 (3.3 V module)", mpn: "GY-BME280-3.3", manufacturer: "Generic",
+    id: "bme280-gy", breakout: true, name: "GY-BME280 (3.3 V module)", mpn: "GY-BME280-3.3", manufacturer: "Generic",
     category: "sensor", description: "Bare BME280 breakout without a regulator. 3.3 V only.",
     tags: ["temperature", "humidity", "pressure", "weather", "low-cost", "environment"],
     supply: [s(1.71, 3.6)], logic: "vcc", current: { typ: 0.7, max: 1 }, interfaces: ["i2c", "spi"],
@@ -166,7 +166,7 @@ export const CATALOG: Part[] = [
     price: 5, specs: { Temp: "±0.5 °C", Humidity: "±2–5 %RH", Rate: "0.5 Hz" },
   }),
   part({
-    id: "ds18b20-probe", name: "DS18B20 Waterproof Probe", mpn: "DS18B20", manufacturer: "Analog Devices",
+    id: "ds18b20-probe", breakout: true, name: "DS18B20 Waterproof Probe", mpn: "DS18B20", manufacturer: "Analog Devices",
     category: "sensor", description: "Sealed stainless 1-Wire temperature probe for liquids and soil.",
     tags: ["temperature", "waterproof", "liquid", "soil", "aquarium", "onewire"],
     supply: [s(3.0, 5.5)], logic: "vcc", current: { typ: 0.75, max: 1.5 }, interfaces: ["onewire"], pins: 1,
@@ -174,7 +174,7 @@ export const CATALOG: Part[] = [
     specs: { Range: "−55…125 °C", Accuracy: "±0.5 °C" }, notes: ["Needs a 4.7 kΩ pull-up on the data line."],
   }),
   part({
-    id: "mpu6050-gy521", name: "MPU-6050 (GY-521) 6-axis IMU", mpn: "MPU-6050", manufacturer: "TDK InvenSense",
+    id: "mpu6050-gy521", breakout: true, name: "MPU-6050 (GY-521) 6-axis IMU", mpn: "MPU-6050", manufacturer: "TDK InvenSense",
     category: "sensor", description: "Accelerometer + gyroscope. Onboard 3.3 V LDO, I²C pulled up to 3.3 V.",
     tags: ["imu", "accelerometer", "gyroscope", "motion", "tilt", "balance", "drone"],
     supply: [s(3.3, 5.0)], logic: 3.3, current: { typ: 3.9, max: 5 }, interfaces: ["i2c"],
@@ -222,14 +222,14 @@ export const CATALOG: Part[] = [
     price: 10, datasheet: "https://www.ti.com/lit/ds/symlink/ina219.pdf", specs: { Bus: "0–26 V", Current: "±3.2 A" },
   }),
   part({
-    id: "acs712-5a", name: "ACS712 5 A Current Sensor", mpn: "ACS712ELCTR-05B-T", manufacturer: "Allegro",
+    id: "acs712-5a", breakout: true, name: "ACS712 5 A Current Sensor", mpn: "ACS712ELCTR-05B-T", manufacturer: "Allegro",
     category: "sensor", description: "Hall-effect isolated current sensor, analog out centred at VCC/2.",
     tags: ["current", "power", "ac", "dc", "analog", "energy"],
     supply: [s(4.5, 5.5)], logic: "vcc", analogMaxV: 5, direction: "bi", current: { typ: 10, max: 13 }, interfaces: ["analog"], pins: 1,
     price: 3, specs: { Range: "±5 A", Sensitivity: "185 mV/A" },
   }),
   part({
-    id: "max30102", name: "MAX30102 Pulse Oximeter / Heart Rate", mpn: "MAX30102", manufacturer: "Analog Devices",
+    id: "max30102", breakout: true, name: "MAX30102 Pulse Oximeter / Heart Rate", mpn: "MAX30102", manufacturer: "Analog Devices",
     category: "sensor", description: "Red/IR reflective SpO₂ and heart-rate sensor.",
     tags: ["heart-rate", "pulse", "spo2", "oximeter", "health", "biometric", "wearable"],
     supply: [s(3.3, 5.0)], logic: 3.3, current: { typ: 0.6, max: 20 }, interfaces: ["i2c"], pins: 1,
@@ -238,7 +238,7 @@ export const CATALOG: Part[] = [
     specs: { Sensors: "Red + IR LED, photodiode" },
   }),
   part({
-    id: "bh1750", name: "BH1750 Ambient Light (GY-302)", mpn: "BH1750FVI", manufacturer: "ROHM",
+    id: "bh1750", breakout: true, name: "BH1750 Ambient Light (GY-302)", mpn: "BH1750FVI", manufacturer: "ROHM",
     category: "sensor", description: "Digital lux meter, 1–65535 lx.",
     tags: ["light", "lux", "ambient", "brightness"],
     supply: [s(3.0, 5.0)], logic: "vcc", current: { typ: 0.12, max: 0.19 }, interfaces: ["i2c"],
@@ -262,7 +262,7 @@ export const CATALOG: Part[] = [
     price: 25, specs: { Range: "0–500 µg/m³", Particles: "≥0.3 µm" },
   }),
   part({
-    id: "neo6m-gps", name: "u-blox NEO-6M GPS (GY-GPS6MV2)", mpn: "NEO-6M", manufacturer: "u-blox",
+    id: "neo6m-gps", breakout: true, name: "u-blox NEO-6M GPS (GY-GPS6MV2)", mpn: "NEO-6M", manufacturer: "u-blox",
     category: "sensor", description: "GPS with ceramic antenna and backup battery. UART NMEA.",
     tags: ["gps", "location", "tracker", "navigation", "gnss"],
     supply: [s(3.3, 5.0)], logic: 3.3, current: { typ: 45, max: 67 }, interfaces: ["uart"],
@@ -291,14 +291,14 @@ export const CATALOG: Part[] = [
     price: 2, specs: { Heater: "5 V / ~800 mW", Preheat: "24 h burn-in" },
   }),
   part({
-    id: "hx711", name: "HX711 Load Cell Amplifier", mpn: "HX711", manufacturer: "Avia",
+    id: "hx711", breakout: true, name: "HX711 Load Cell Amplifier", mpn: "HX711", manufacturer: "Avia",
     category: "sensor", description: "24-bit ADC for strain-gauge load cells (scales).",
     tags: ["weight", "scale", "load-cell", "force"],
     supply: [s(2.6, 5.5)], logic: "vcc", current: { typ: 1.5, max: 1.6 }, interfaces: ["gpio"], pins: 2,
     price: 2, specs: { Resolution: "24-bit", Rate: "10/80 Hz" },
   }),
   part({
-    id: "inmp441", name: "INMP441 I²S MEMS Microphone", mpn: "INMP441", manufacturer: "TDK InvenSense",
+    id: "inmp441", breakout: true, name: "INMP441 I²S MEMS Microphone", mpn: "INMP441", manufacturer: "TDK InvenSense",
     category: "sensor", description: "Digital omnidirectional mic, 24-bit I²S. 3.3 V max.",
     tags: ["microphone", "audio", "sound", "voice", "i2s"],
     supply: [s(1.8, 3.3)], logic: "vcc", current: { typ: 1.4, max: 1.6 }, interfaces: ["i2s"], pins: 3,
@@ -323,7 +323,7 @@ export const CATALOG: Part[] = [
 
   // ───────────────────────────── Displays
   part({
-    id: "ssd1306-096", name: "0.96\" OLED 128×64 (SSD1306, I²C)", mpn: "SSD1306-128X64", manufacturer: "Generic",
+    id: "ssd1306-096", breakout: true, name: "0.96\" OLED 128×64 (SSD1306, I²C)", mpn: "SSD1306-128X64", manufacturer: "Generic",
     category: "display", description: "Crisp monochrome OLED, onboard 3.3 V regulator.",
     tags: ["oled", "display", "screen", "monochrome", "small"],
     supply: [s(3.3, 5.0)], logic: "vcc", current: { typ: 10, max: 25 }, interfaces: ["i2c"],
@@ -331,7 +331,7 @@ export const CATALOG: Part[] = [
     price: 4, specs: { Size: "0.96\"", Resolution: "128×64" },
   }),
   part({
-    id: "sh1106-13", name: "1.3\" OLED 128×64 (SH1106, I²C)", mpn: "SH1106-128X64", manufacturer: "Generic",
+    id: "sh1106-13", breakout: true, name: "1.3\" OLED 128×64 (SH1106, I²C)", mpn: "SH1106-128X64", manufacturer: "Generic",
     category: "display", description: "Larger monochrome OLED.",
     tags: ["oled", "display", "screen", "monochrome"],
     supply: [s(3.3, 5.0)], logic: "vcc", current: { typ: 15, max: 30 }, interfaces: ["i2c"],
@@ -339,21 +339,21 @@ export const CATALOG: Part[] = [
     price: 6, specs: { Size: "1.3\"", Resolution: "128×64" },
   }),
   part({
-    id: "st7789-13", name: "1.3\" IPS TFT 240×240 (ST7789, SPI)", mpn: "ST7789-240X240", manufacturer: "Generic",
+    id: "st7789-13", breakout: true, name: "1.3\" IPS TFT 240×240 (ST7789, SPI)", mpn: "ST7789-240X240", manufacturer: "Generic",
     category: "display", description: "Full-colour IPS. Logic is 3.3 V only.",
     tags: ["tft", "lcd", "display", "screen", "color", "ips"],
     supply: [s(3.3, 5.0)], logic: 3.3, fiveVTolerant: false, current: { typ: 30, max: 45 }, interfaces: ["spi"], pins: 3,
     price: 5, specs: { Size: "1.3\"", Resolution: "240×240", Colours: "65K" },
   }),
   part({
-    id: "ili9341-28", name: "2.8\" TFT Touch 320×240 (ILI9341, SPI)", mpn: "ILI9341-28", manufacturer: "Generic",
+    id: "ili9341-28", breakout: true, name: "2.8\" TFT Touch 320×240 (ILI9341, SPI)", mpn: "ILI9341-28", manufacturer: "Generic",
     category: "display", description: "Colour TFT with resistive touch and SD slot. 3.3 V logic.",
     tags: ["tft", "lcd", "display", "screen", "color", "touch", "touchscreen"],
     supply: [s(3.3, 5.0)], logic: 3.3, fiveVTolerant: false, current: { typ: 80, max: 100 }, interfaces: ["spi"], pins: 5,
     price: 10, specs: { Size: "2.8\"", Resolution: "320×240", Touch: "Resistive (XPT2046)" },
   }),
   part({
-    id: "lcd1602-i2c", name: "16×2 LCD with I²C Backpack", mpn: "LCD1602-PCF8574", manufacturer: "Generic",
+    id: "lcd1602-i2c", breakout: true, name: "16×2 LCD with I²C Backpack", mpn: "LCD1602-PCF8574", manufacturer: "Generic",
     category: "display", description: "Character LCD. Needs 5 V for contrast; backpack pulls I²C up to VCC.",
     tags: ["lcd", "display", "character", "text", "beginner"],
     supply: [s(4.5, 5.5)], logic: "vcc", vih: 3.5, current: { typ: 25, max: 30 }, interfaces: ["i2c"],
@@ -368,7 +368,7 @@ export const CATALOG: Part[] = [
     price: 22, specs: { Size: "2.9\"", Refresh: "2 s full" },
   }),
   part({
-    id: "max7219-matrix", name: "MAX7219 8×8 LED Matrix", mpn: "MAX7219-8X8", manufacturer: "Generic",
+    id: "max7219-matrix", breakout: true, name: "MAX7219 8×8 LED Matrix", mpn: "MAX7219-8X8", manufacturer: "Generic",
     category: "display", description: "Chainable 8×8 red matrix. Inputs need 3.5 V HIGH.",
     tags: ["led", "matrix", "display", "scrolling", "sign"],
     supply: [s(4.0, 5.5)], logic: "vcc", vih: 3.5, direction: "in", current: { typ: 100, max: 320 }, interfaces: ["spi"], pins: 1,
@@ -393,7 +393,7 @@ export const CATALOG: Part[] = [
     specs: { TX: "+20 dBm", Range: "2–15 km LoS" },
   }),
   part({
-    id: "nrf24l01-pa", name: "nRF24L01+ PA/LNA 2.4 GHz", mpn: "NRF24L01P-PA-LNA", manufacturer: "Nordic (module)",
+    id: "nrf24l01-pa", breakout: true, name: "nRF24L01+ PA/LNA 2.4 GHz", mpn: "NRF24L01P-PA-LNA", manufacturer: "Nordic (module)",
     category: "comms", description: "Cheap 2.4 GHz link, ~1 km with antenna. 3.3 V supply, 5 V-tolerant inputs.",
     tags: ["radio", "2.4ghz", "wireless", "rc", "remote"],
     supply: [s(1.9, 3.6)], logic: "vcc", fiveVTolerant: true, current: { typ: 12, max: 115 }, interfaces: ["spi"], pins: 2,
@@ -407,7 +407,7 @@ export const CATALOG: Part[] = [
     price: 5, specs: { Profile: "SPP", Range: "~10 m" },
   }),
   part({
-    id: "sim800l", name: "SIM800L GSM/GPRS", mpn: "SIM800L", manufacturer: "SIMCom",
+    id: "sim800l", breakout: true, name: "SIM800L GSM/GPRS", mpn: "SIM800L", manufacturer: "SIMCom",
     category: "comms", description: "2G SMS / calls / GPRS. Needs 3.4–4.4 V and 2 A bursts.",
     tags: ["gsm", "sms", "cellular", "2g", "gprs", "remote", "alert"],
     supply: [s(3.4, 4.4)], logic: 2.8, current: { typ: 20, max: 2000 }, interfaces: ["uart"], pins: 1,
@@ -416,21 +416,21 @@ export const CATALOG: Part[] = [
     notes: ["2G is being switched off in many countries; check your carrier."],
   }),
   part({
-    id: "max485", name: "MAX485 RS-485 Transceiver", mpn: "MAX485", manufacturer: "Analog Devices",
+    id: "max485", breakout: true, name: "MAX485 RS-485 Transceiver", mpn: "MAX485", manufacturer: "Analog Devices",
     category: "comms", description: "Long-cable differential serial (Modbus, DMX).",
     tags: ["rs485", "modbus", "industrial", "dmx", "serial"],
     supply: [s(4.75, 5.25)], logic: "vcc", current: { typ: 0.3, max: 2 }, interfaces: ["uart"], pins: 1,
     price: 1, specs: { Rate: "≤2.5 Mbps", Distance: "1200 m" },
   }),
   part({
-    id: "w5500", name: "W5500 Ethernet Module", mpn: "W5500", manufacturer: "WIZnet",
+    id: "w5500", breakout: true, name: "W5500 Ethernet Module", mpn: "W5500", manufacturer: "WIZnet",
     category: "comms", description: "Hardwired TCP/IP Ethernet over SPI. 5 V-tolerant I/O.",
     tags: ["ethernet", "wired", "network", "lan"],
     supply: [s(3.3, 3.3)], logic: 3.3, fiveVTolerant: true, current: { typ: 132, max: 185 }, interfaces: ["spi"], pins: 2,
     price: 8, specs: { Speed: "10/100 Mbps", Sockets: "8" },
   }),
   part({
-    id: "mcp2515", name: "MCP2515 CAN Bus Module (TJA1050)", mpn: "MCP2515", manufacturer: "Microchip",
+    id: "mcp2515", breakout: true, name: "MCP2515 CAN Bus Module (TJA1050)", mpn: "MCP2515", manufacturer: "Microchip",
     category: "comms", description: "CAN controller + transceiver for cars and machines. 5 V module.",
     tags: ["can", "obd", "car", "automotive", "industrial"],
     supply: [s(4.75, 5.25)], logic: "vcc", current: { typ: 10, max: 75 }, interfaces: ["spi"], pins: 2,
@@ -453,7 +453,7 @@ export const CATALOG: Part[] = [
     price: 8, specs: { Card: "microSD/SDHC" },
   }),
   part({
-    id: "ds3231-zs042", name: "DS3231 RTC (ZS-042) + AT24C32", mpn: "DS3231SN", manufacturer: "Analog Devices",
+    id: "ds3231-zs042", breakout: true, name: "DS3231 RTC (ZS-042) + AT24C32", mpn: "DS3231SN", manufacturer: "Analog Devices",
     category: "storage", description: "±2 ppm temperature-compensated clock with coin-cell backup and EEPROM.",
     tags: ["rtc", "clock", "time", "alarm", "timestamp", "logging"],
     supply: [s(2.3, 5.5)], logic: "vcc", current: { typ: 0.2, max: 0.65 }, interfaces: ["i2c"],
@@ -464,7 +464,7 @@ export const CATALOG: Part[] = [
 
   // ───────────────────────────── Motor drivers
   part({
-    id: "l298n", name: "L298N Dual H-Bridge Module", mpn: "L298N", manufacturer: "STMicroelectronics",
+    id: "l298n", breakout: true, name: "L298N Dual H-Bridge Module", mpn: "L298N", manufacturer: "STMicroelectronics",
     category: "motor-driver", description: "Rugged 2 A ×2 driver, but drops ~2 V as heat. Has a 5 V output.",
     tags: ["motor", "h-bridge", "dc-motor", "robot", "car", "stepper"],
     supply: [s(5, 35, "VS (motor)")], logic: 5, direction: "in", current: { typ: 36, max: 70 }, interfaces: ["gpio", "pwm"], pins: 6,
@@ -473,7 +473,7 @@ export const CATALOG: Part[] = [
     price: 3, datasheet: "https://www.st.com/resource/en/datasheet/l298.pdf", specs: { Channels: "2", Current: "2 A / ch", Drop: "≈2 V" },
   }),
   part({
-    id: "tb6612fng", name: "TB6612FNG Dual Motor Driver", mpn: "TB6612FNG", manufacturer: "Toshiba",
+    id: "tb6612fng", breakout: true, name: "TB6612FNG Dual Motor Driver", mpn: "TB6612FNG", manufacturer: "Toshiba",
     category: "motor-driver", description: "Efficient MOSFET driver, 1.2 A ×2, 3.3/5 V logic.",
     tags: ["motor", "h-bridge", "dc-motor", "robot", "car", "efficient"],
     supply: [s(4.5, 13.5, "VM (motor)")], logic: "none", direction: "in", current: { typ: 1, max: 2 }, interfaces: ["gpio", "pwm"], pins: 7,
@@ -482,7 +482,7 @@ export const CATALOG: Part[] = [
     specs: { Channels: "2", Current: "1.2 A / ch (3.2 A peak)" }, notes: ["VCC (logic) pin takes 2.7–5.5 V from the MCU rail."],
   }),
   part({
-    id: "drv8833", name: "DRV8833 Dual Motor Driver", mpn: "DRV8833", manufacturer: "Texas Instruments",
+    id: "drv8833", breakout: true, name: "DRV8833 Dual Motor Driver", mpn: "DRV8833", manufacturer: "Texas Instruments",
     category: "motor-driver", description: "Low-voltage driver for small robots on 1–2 Li-ion cells.",
     tags: ["motor", "h-bridge", "dc-motor", "robot", "low-voltage", "battery"],
     supply: [s(2.7, 10.8, "VM")], logic: "none", direction: "in", current: { typ: 1.6, max: 3 }, interfaces: ["gpio", "pwm"], pins: 4,
@@ -490,7 +490,7 @@ export const CATALOG: Part[] = [
     price: 3, datasheet: "https://www.ti.com/lit/ds/symlink/drv8833.pdf", specs: { Channels: "2", Current: "1.5 A / ch" },
   }),
   part({
-    id: "drv8825", name: "DRV8825 Stepper Driver", mpn: "DRV8825", manufacturer: "Texas Instruments",
+    id: "drv8825", breakout: true, name: "DRV8825 Stepper Driver", mpn: "DRV8825", manufacturer: "Texas Instruments",
     category: "motor-driver", description: "Bipolar stepper, 1/32 microstepping, up to 45 V.",
     tags: ["stepper", "cnc", "3d-printer", "motor", "microstepping"],
     supply: [s(8.2, 45, "VMOT")], logic: "none", direction: "in", current: { typ: 5, max: 10 }, interfaces: ["gpio"], pins: 3,
@@ -498,7 +498,7 @@ export const CATALOG: Part[] = [
     price: 4, datasheet: "https://www.ti.com/lit/ds/symlink/drv8825.pdf", specs: { Current: "1.5 A/ph (2.2 A cooled)", Microstep: "1/32" },
   }),
   part({
-    id: "tmc2209", name: "TMC2209 Silent Stepper Driver", mpn: "TMC2209", manufacturer: "Analog Devices (Trinamic)",
+    id: "tmc2209", breakout: true, name: "TMC2209 Silent Stepper Driver", mpn: "TMC2209", manufacturer: "Analog Devices (Trinamic)",
     category: "motor-driver", description: "Near-silent StealthChop stepper driver, 2 A RMS, UART config.",
     tags: ["stepper", "silent", "cnc", "3d-printer", "motor", "camera-slider"],
     supply: [s(4.75, 29, "VM")], logic: "none", direction: "in", current: { typ: 5, max: 10 }, interfaces: ["gpio"], pins: 3,
@@ -507,7 +507,7 @@ export const CATALOG: Part[] = [
     specs: { Current: "2 A RMS", Microstep: "1/256 interpolated" },
   }),
   part({
-    id: "uln2003", name: "ULN2003 Darlington Driver Board", mpn: "ULN2003A", manufacturer: "Texas Instruments",
+    id: "uln2003", breakout: true, name: "ULN2003 Darlington Driver Board", mpn: "ULN2003A", manufacturer: "Texas Instruments",
     category: "motor-driver", description: "4-channel sink driver; the standard pairing for 28BYJ-48.",
     tags: ["stepper", "unipolar", "28byj-48", "relay", "motor"],
     supply: [s(5, 12, "Motor +")], logic: "none", direction: "in", current: { typ: 1, max: 2 }, interfaces: ["gpio"], pins: 4,
@@ -523,7 +523,7 @@ export const CATALOG: Part[] = [
     price: 2, specs: { Current: "15 A", Direction: "One-way" },
   }),
   part({
-    id: "relay-5v-1ch", name: "5 V Relay Module (1-ch, opto)", mpn: "SRD-05VDC-SL-C", manufacturer: "Songle (module)",
+    id: "relay-5v-1ch", breakout: true, name: "5 V Relay Module (1-ch, opto)", mpn: "SRD-05VDC-SL-C", manufacturer: "Songle (module)",
     category: "motor-driver", description: "Switches mains or high-current DC loads. Low-level trigger.",
     tags: ["relay", "mains", "switch", "home-automation", "lamp", "appliance"],
     supply: [s(4.75, 5.25)], logic: "vcc", vih: 3.5, direction: "in", current: { typ: 72, max: 75 }, interfaces: ["gpio"], pins: 1,
@@ -598,7 +598,7 @@ export const CATALOG: Part[] = [
 
   // ───────────────────────────── Regulators
   part({
-    id: "ams1117-33", name: "AMS1117-3.3 LDO Module", mpn: "AMS1117-3.3", manufacturer: "Advanced Monolithic Systems",
+    id: "ams1117-33", breakout: true, name: "AMS1117-3.3 LDO Module", mpn: "AMS1117-3.3", manufacturer: "Advanced Monolithic Systems",
     category: "regulator", description: "Linear 3.3 V, 800 mA. Wastes (Vin−3.3)×I as heat; needs ≥4.5 V in.",
     tags: ["3.3v", "ldo", "linear", "regulator"],
     supply: [s(4.5, 15, "VIN")], logic: "none", current: { typ: 5, max: 10 }, interfaces: [],
@@ -837,7 +837,7 @@ export const CATALOG: Part[] = [
     price: 4, specs: { Channels: "4", Speed: "≤400 kHz I²C" },
   }),
   part({
-    id: "txs0108e", name: "TXS0108E 8-ch Level Shifter", mpn: "TXS0108EPWR", manufacturer: "Texas Instruments",
+    id: "txs0108e", breakout: true, name: "TXS0108E 8-ch Level Shifter", mpn: "TXS0108EPWR", manufacturer: "Texas Instruments",
     category: "level-shifter", description: "Auto-direction shifter for SPI/UART. Unreliable with I²C pull-ups.",
     tags: ["level-shifter", "logic-level", "spi", "8-channel"],
     supply: [s(1.2, 5.5, "VCCA/VCCB")], logic: "none", current: { typ: 0, max: 0.1 }, interfaces: ["spi", "gpio", "uart"],

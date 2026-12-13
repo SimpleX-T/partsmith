@@ -151,6 +151,8 @@ export interface Part {
   charges?: BatterySpec["chemistry"][];
 
   price: number;
+  /** A breakout board whose MPN names only the chip on it; distributor prices for the MPN would be the bare IC. */
+  breakout?: boolean;
   datasheet?: string;
   specs: Record<string, string>;
   notes?: string[];

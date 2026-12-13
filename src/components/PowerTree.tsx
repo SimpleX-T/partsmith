@@ -3,7 +3,7 @@
 import { getPart, type Analysis, type Build } from "@/core";
 import { fmtmA, fmtV } from "./model";
 
-const W = 176, H = 46, COL = 272, ROW = 58, PAD = 16;
+const W = 164, H = 46, COL = 250, ROW = 58, PAD = 16;
 const USB = "__usb";
 
 interface Node { key: string; label: string; sub: string; ref: string; depth: number; y: number; source: boolean }
@@ -122,7 +122,7 @@ export function PowerTree({ build, analysis, refs, onSelect }: { build: Build; a
             {(children.get(n.key)?.length ?? 0) > 0 && <rect x={W - 3} y={H / 2 - 5} width={6} height={10} rx={1} fill="var(--color-gold)" />}
             <text x={12} y={19} fontSize={12} className="fill-silk" style={{ fontFamily: "var(--font-sans)", fontWeight: 500 }}>
               <tspan className="fill-gold font-mono" fontSize={10}>{n.ref} </tspan>
-              {n.label.length > 20 ? n.label.slice(0, 19).trimEnd() + "…" : n.label}
+              {n.label.length > 19 ? n.label.slice(0, 18).trimEnd() + "…" : n.label}
             </text>
             <text x={12} y={35} fontSize={10.5} className="fill-silk-dim font-mono">{n.sub}</text>
           </g>

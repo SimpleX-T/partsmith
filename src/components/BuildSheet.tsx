@@ -2,7 +2,8 @@
 
 import { motion } from "motion/react";
 import { getPart, type Analysis, type Build, type BuildItem, type Part } from "@/core";
-import { fmtmA, fmtUSD, fmtV, GROUPS, groupOf } from "./model";
+import { useCurrency } from "./currency";
+import { fmtmA, fmtV, GROUPS, groupOf } from "./model";
 
 export interface LiveQuote { unitPrice: number; url: string; source: string; stock: number | null }
 
@@ -29,6 +30,7 @@ export function BuildSheet({ build, analysis, refs, quotes, focus, onSwap, onQty
   onRemove: (key: string) => void;
   onPower: (key: string, power: string | undefined, rail: number | "in" | undefined) => void;
 }) {
+  const { money } = useCurrency();
   const sev = (key: string) => {
     const hits = analysis.issues.filter((i) => i.items[0] === key || (i.items.includes(key) && i.code !== "OVERCURRENT"));
     return hits.some((i) => i.severity === "error") ? "error" : hits.some((i) => i.severity === "warning") ? "warning" : null;
@@ -54,7 +56,8 @@ export function BuildSheet({ build, analysis, refs, quotes, focus, onSwap, onQty
               const q = quotes[it.partId];
               const price = (q?.unitPrice ?? p.price) * it.qty;
               const opts = railOptions(build, it, p);
-              const current = it.power ? `${it.power}|${it.rail ?? (opts.find((o) => o.value.startsWith(`${it.power}|`))?.value.split("|")[1] ?? "")}` : "";
+              // Exact rail if it matches an option, else any option from the same provider.
+              const current = !it.power ? "" : (opts.find((o) => o.value === `${it.power}|${it.rail ?? ""}`) ?? opts.find((o) => o.value.startsWith(`${it.power}|`)))?.value ?? "";
               const draw = analysis.drawOf[it.key];
               const isSource = p.category === "battery" || p.category === "power-source";
               return (
@@ -85,7 +88,7 @@ export function BuildSheet({ build, analysis, refs, quotes, focus, onSwap, onQty
                       </label>
                     )}
                   </div>
-                  <span className="col-start-3 row-start-1 text-right font-mono text-sm md:hidden">{fmtUSD(price)}</span>
+                  <span className="col-start-3 row-start-1 text-right font-mono text-sm md:hidden">{money(price)}</span>
                   <span className="col-span-3 font-mono text-xs text-silk-dim md:col-span-1 md:text-sm">
                     <span className="md:hidden text-silk-faint">Supply </span>{fmtV(analysis.supplyOf[it.key])}
                   </span>
@@ -96,7 +99,7 @@ export function BuildSheet({ build, analysis, refs, quotes, focus, onSwap, onQty
                     <button aria-label={`More ${p.name}`} onClick={() => onQty(it.key, Math.min(64, it.qty + 1))} className="size-7 rounded border border-mask-line font-mono text-silk-dim hover:border-silk-faint hover:text-silk">+</button>
                   </div>
                   <span className="hidden font-mono text-sm md:block">
-                    {fmtUSD(price)}
+                    {money(price)}
                     {q && <a href={q.url} target="_blank" rel="noreferrer" className="block text-[0.65rem] uppercase tracking-wider text-led hover:underline">{q.source} live</a>}
                   </span>
                   <div className="flex justify-end gap-1">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { analyze, CATALOG, getPart, searchParts, type Analysis, type Build, type Part } from "@/core";
+import { analyze, CATALOG, getPart, searchParts, type Analysis, type Build, type Part } from "../core";
 
 // Planner tools, provider-neutral: a zod schema (validated before running) + a run function.
 // Any LLM backend (Hugging Face router, Claude...) wires these into its own tool format.

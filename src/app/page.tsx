@@ -7,7 +7,9 @@ import { BuildSheet, type LiveQuote } from "@/components/BuildSheet";
 import { IssuesPanel } from "@/components/IssuesPanel";
 import { PartDrawer, type DrawerMode } from "@/components/PartDrawer";
 import { PowerTree } from "@/components/PowerTree";
-import { decodeBuild, designators, encodeBuild, fmtmA, fmtUSD } from "@/components/model";
+import { API_BASE, useCurrency } from "@/components/currency";
+import { decodeBuild, designators, encodeBuild, fmtmA } from "@/components/model";
+import { COMMON_CURRENCIES } from "@/core";
 
 const EXAMPLES = [
   "Battery-powered weather station that posts temperature and humidity over WiFi, with a small OLED",
@@ -39,6 +41,7 @@ export default function Workbench() {
   const [quotes, setQuotes] = useState<Record<string, LiveQuote>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const fx = useCurrency();
 
   const analysis = useMemo(() => (build ? analyze(build) : null), [build]);
   const refs = useMemo(() => (build ? designators(build) : {}), [build]);
@@ -58,7 +61,7 @@ export default function Workbench() {
   useEffect(() => {
     if (!ids) return;
     const ctl = new AbortController();
-    fetch(`/api/price?ids=${ids}`, { signal: ctl.signal }).then((r) => r.json()).then((j) => j.live && setQuotes((q) => ({ ...q, ...j.quotes }))).catch(() => {});
+    fetch(`${API_BASE}/price?ids=${ids}`, { signal: ctl.signal }).then((r) => r.json()).then((j) => j.live && setQuotes((q) => ({ ...q, ...j.quotes }))).catch(() => {});
     return () => ctl.abort();
   }, [ids]);
 
@@ -84,7 +87,7 @@ export default function Workbench() {
     abortRef.current = ctl;
     setText(t); setPhase("planning"); setLog([]); setNotes(null);
     try {
-      const res = await fetch("/api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }), signal: ctl.signal });
+      const res = await fetch(`${API_BASE}/plan`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }), signal: ctl.signal });
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({}));
         setLog([{ kind: "status", text: j.error ?? `Planner returned ${res.status}.` }]);
@@ -134,7 +137,7 @@ export default function Workbench() {
 
   const copy = async (what: "bom" | "link") => {
     if (!build) return;
-    const content = what === "link" ? location.href : ["Ref,Qty,Part,Manufacturer,MPN,Unit USD", ...build.items.map((i) => { const p = getPart(i.partId)!; return `${refs[i.key]},${i.qty},"${p.name}",${p.manufacturer},${p.mpn},${(quotes[i.partId]?.unitPrice ?? p.price).toFixed(2)}`; })].join("\n");
+    const content = what === "link" ? location.href : [`Ref,Qty,Part,Manufacturer,MPN,Unit USD,Unit ${fx.currency}`, ...build.items.map((i) => { const p = getPart(i.partId)!; const usd = quotes[i.partId]?.unitPrice ?? p.price; return `${refs[i.key]},${i.qty},"${p.name}",${p.manufacturer},${p.mpn},${usd.toFixed(2)},${(usd * fx.rate).toFixed(2)}`; })].join("\n");
     await navigator.clipboard.writeText(content);
     setCopied(what); setTimeout(() => setCopied(null), 1400);
   };
@@ -272,8 +275,9 @@ function SerialLog({ log, busy, source }: { log: LogLine[]; busy: boolean; sourc
 }
 
 function Readouts({ total, live, analysis, count }: { total: number; live: boolean; analysis: NonNullable<ReturnType<typeof analyze>>; count: number }) {
+  const { money, currency, setCurrency, rate, updated } = useCurrency();
   const cells = [
-    { label: live ? "Total (live)" : "Total (est.)", value: fmtUSD(total) },
+    { label: live ? "Total (live)" : "Total (est.)", value: money(total) },
     { label: "Parts", value: String(count) },
     { label: "GPIO", value: analysis.pins.available != null ? `${analysis.pins.used}/${analysis.pins.available}` : "—" },
     { label: "Battery life", value: analysis.batteryHours != null ? (analysis.batteryHours >= 48 ? `${Math.round(analysis.batteryHours / 24)} days` : `${analysis.batteryHours} h`) : "—" },
@@ -287,7 +291,21 @@ function Readouts({ total, live, analysis, count }: { total: number; live: boole
           <p className="mt-1 font-mono text-xl text-silk">{c.value}</p>
         </div>
       ))}
-      <div className="col-span-2 border-t border-mask-line px-4 py-2.5 font-mono text-[0.7rem] text-silk-faint">Highest rail peak {fmtmA(peak)}{analysis.batteryHours != null ? " · life at typical draw" : ""}</div>
+      <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-mask-line px-4 py-2.5 font-mono text-[0.7rem] text-silk-faint">
+        <span>Highest rail peak {fmtmA(peak)}{analysis.batteryHours != null ? " · life at typical draw" : ""}</span>
+        <label className="flex items-center gap-1.5">
+          <span>Prices in</span>
+          <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency"
+            className="rounded border border-mask-line bg-mask-deep px-1 py-0.5 text-silk-dim hover:border-silk-faint focus:border-gold focus:outline-none">
+            {[...new Set([currency, ...COMMON_CURRENCIES])].map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+      </div>
+      {currency !== "USD" && (
+        <p className="col-span-2 border-t border-mask-line px-4 py-2 font-mono text-[0.65rem] leading-relaxed text-silk-faint">
+          Converted from USD at 1 USD = {rate.toLocaleString(undefined, { maximumFractionDigits: 2 })} {currency}{updated ? ` (${new Date(updated).toLocaleDateString()})` : ""}. Distributors bill in USD; import duty and shipping not included.
+        </p>
+      )}
     </section>
   );
 }

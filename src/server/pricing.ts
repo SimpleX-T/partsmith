@@ -1,14 +1,22 @@
-import { getPart, type Part } from "@/core";
+import { getPart } from "../core/catalog";
+import type { Part } from "../core/types";
 
-// Live distributor pricing. Enabled per provider when its credentials exist:
-//   DIGIKEY_CLIENT_ID + DIGIKEY_CLIENT_SECRET  (Product Information API v4, client-credentials)
+// Live distributor pricing (USD). Runs in the Cloudflare Worker, which holds the keys:
+//   DIGIKEY_CLIENT_ID + DIGIKEY_CLIENT_SECRET  (Product Information API v4, client credentials)
 //   MOUSER_API_KEY                              (Search API v1)
-// Without keys the UI shows catalog estimates plus distributor search links.
+
+export interface PricingEnv {
+  DIGIKEY_CLIENT_ID?: string;
+  DIGIKEY_CLIENT_SECRET?: string;
+  MOUSER_API_KEY?: string;
+  /** Testing aid: "digikey" or "mouser" to use only one source. */
+  PRICING_ONLY?: string;
+}
 
 export interface Quote {
   source: "digikey" | "mouser";
   unitPrice: number;
-  currency: string;
+  currency: "USD";
   stock: number | null;
   url: string;
   mpn: string;
@@ -17,21 +25,35 @@ export interface Quote {
 const TTL = 30 * 60 * 1000;
 const cache = new Map<string, { at: number; quote: Quote | null }>();
 
-export const pricingEnabled = () => ({
-  digikey: !!(process.env.DIGIKEY_CLIENT_ID && process.env.DIGIKEY_CLIENT_SECRET),
-  mouser: !!process.env.MOUSER_API_KEY,
+export const pricingEnabled = (env: PricingEnv) => ({
+  digikey: !!(env.DIGIKEY_CLIENT_ID && env.DIGIKEY_CLIENT_SECRET),
+  mouser: !!env.MOUSER_API_KEY,
 });
 
-/** Generic modules (HC-SR04, L298N boards) have no single distributor listing. */
-const distributorQuery = (p: Part) => (p.manufacturer === "Generic" || p.manufacturer.includes("(module)") ? null : `${p.manufacturer.split(" ")[0]} ${p.mpn}`);
+/**
+ * Only parts sold under exactly this MPN get live prices. Generic modules have no single listing,
+ * and breakout boards carry the chip's MPN, so the distributor price would be the bare IC.
+ */
+export const priceable = (p: Part) => !p.breakout && p.manufacturer !== "Generic" && !p.manufacturer.includes("(module)");
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Same part, same maker. Short numeric MPNs ("2122") must match exactly; long ones may carry packaging suffixes. */
+export function sameListing(p: Part, mpn: string | undefined, manufacturer: string | undefined): boolean {
+  if (!mpn || !manufacturer) return false;
+  const want = norm(p.mpn), got = norm(mpn);
+  const mpnOk = got === want || (want.length >= 6 && got.startsWith(want));
+  const maker = norm(p.manufacturer.split(/[ (]/)[0]);
+  return mpnOk && norm(manufacturer).includes(maker);
+}
 
 let dkToken: { value: string; exp: number } | null = null;
-async function digikeyToken(): Promise<string> {
+async function digikeyToken(env: PricingEnv): Promise<string> {
   if (dkToken && dkToken.exp > Date.now() + 60_000) return dkToken.value;
   const res = await fetch("https://api.digikey.com/v1/oauth2/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: process.env.DIGIKEY_CLIENT_ID!, client_secret: process.env.DIGIKEY_CLIENT_SECRET!, grant_type: "client_credentials" }),
+    body: new URLSearchParams({ client_id: env.DIGIKEY_CLIENT_ID!, client_secret: env.DIGIKEY_CLIENT_SECRET!, grant_type: "client_credentials" }),
   });
   if (!res.ok) throw new Error(`DigiKey auth ${res.status}`);
   const j = (await res.json()) as { access_token: string; expires_in: number };
@@ -39,56 +61,53 @@ async function digikeyToken(): Promise<string> {
   return dkToken.value;
 }
 
-async function digikey(p: Part): Promise<Quote | null> {
-  const q = distributorQuery(p);
-  if (!q) return null;
+async function digikey(p: Part, env: PricingEnv): Promise<Quote | null> {
   const res = await fetch("https://api.digikey.com/products/v4/search/keyword", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${await digikeyToken()}`,
-      "X-DIGIKEY-Client-Id": process.env.DIGIKEY_CLIENT_ID!,
+      Authorization: `Bearer ${await digikeyToken(env)}`,
+      "X-DIGIKEY-Client-Id": env.DIGIKEY_CLIENT_ID!,
       "X-DIGIKEY-Locale-Currency": "USD",
     },
-    body: JSON.stringify({ Keywords: q, Limit: 5, Offset: 0 }),
+    body: JSON.stringify({ Keywords: `${p.manufacturer.split(" (")[0]} ${p.mpn}`, Limit: 10, Offset: 0 }),
   });
   if (!res.ok) return null;
-  const j = (await res.json()) as { Products?: Array<{ ManufacturerProductNumber?: string; UnitPrice?: number; QuantityAvailable?: number; ProductUrl?: string }> };
-  const want = p.mpn.toLowerCase();
-  const hit = j.Products?.find((x) => x.ManufacturerProductNumber?.toLowerCase().startsWith(want)) ?? null;
-  if (!hit || !hit.UnitPrice) return null;
-  return { source: "digikey", unitPrice: hit.UnitPrice, currency: "USD", stock: hit.QuantityAvailable ?? null, url: hit.ProductUrl ?? searchUrls(p).digikey, mpn: hit.ManufacturerProductNumber! };
+  const j = (await res.json()) as { Products?: Array<{ ManufacturerProductNumber?: string; Manufacturer?: { Name?: string }; UnitPrice?: number; QuantityAvailable?: number; ProductUrl?: string }> };
+  const hit = j.Products?.find((x) => x.UnitPrice && sameListing(p, x.ManufacturerProductNumber, x.Manufacturer?.Name));
+  if (!hit) return null;
+  return { source: "digikey", unitPrice: hit.UnitPrice!, currency: "USD", stock: hit.QuantityAvailable ?? null, url: hit.ProductUrl ?? searchUrls(p).DigiKey, mpn: hit.ManufacturerProductNumber! };
 }
 
-async function mouser(p: Part): Promise<Quote | null> {
-  const q = distributorQuery(p);
-  if (!q) return null;
-  const res = await fetch(`https://api.mouser.com/api/v1/search/keyword?apiKey=${encodeURIComponent(process.env.MOUSER_API_KEY!)}`, {
+async function mouser(p: Part, env: PricingEnv): Promise<Quote | null> {
+  const res = await fetch(`https://api.mouser.com/api/v1/search/keyword?apiKey=${encodeURIComponent(env.MOUSER_API_KEY!)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ SearchByKeywordRequest: { keyword: p.mpn, records: 5, startingRecord: 0, searchOptions: "InStock" } }),
+    body: JSON.stringify({ SearchByKeywordRequest: { keyword: p.mpn, records: 10, startingRecord: 0, searchOptions: "InStock" } }),
   });
   if (!res.ok) return null;
-  const j = (await res.json()) as { SearchResults?: { Parts?: Array<{ ManufacturerPartNumber?: string; PriceBreaks?: Array<{ Quantity: number; Price: string; Currency: string }>; AvailabilityInStock?: string; ProductDetailUrl?: string }> } };
-  const want = p.mpn.toLowerCase();
-  const hit = j.SearchResults?.Parts?.find((x) => x.ManufacturerPartNumber?.toLowerCase().startsWith(want));
-  const brk = hit?.PriceBreaks?.find((b) => b.Quantity === 1) ?? hit?.PriceBreaks?.[0];
-  if (!hit || !brk) return null;
-  const price = parseFloat(brk.Price.replace(/[^0-9.,]/g, "").replace(",", "."));
-  if (!Number.isFinite(price)) return null;
-  return { source: "mouser", unitPrice: price, currency: brk.Currency, stock: hit.AvailabilityInStock ? parseInt(hit.AvailabilityInStock, 10) : null, url: hit.ProductDetailUrl ?? searchUrls(p).mouser, mpn: hit.ManufacturerPartNumber! };
+  const j = (await res.json()) as { SearchResults?: { Parts?: Array<{ ManufacturerPartNumber?: string; Manufacturer?: string; PriceBreaks?: Array<{ Quantity: number; Price: string; Currency: string }>; AvailabilityInStock?: string; ProductDetailUrl?: string }> } };
+  for (const hit of j.SearchResults?.Parts ?? []) {
+    if (!sameListing(p, hit.ManufacturerPartNumber, hit.Manufacturer)) continue;
+    const brk = hit.PriceBreaks?.find((b) => b.Quantity === 1) ?? hit.PriceBreaks?.[0];
+    if (!brk || brk.Currency !== "USD") continue;
+    const price = parseFloat(brk.Price.replace(/[^0-9.]/g, ""));
+    if (!Number.isFinite(price) || price <= 0) continue;
+    return { source: "mouser", unitPrice: price, currency: "USD", stock: hit.AvailabilityInStock ? parseInt(hit.AvailabilityInStock, 10) : null, url: hit.ProductDetailUrl ?? searchUrls(p).Mouser, mpn: hit.ManufacturerPartNumber! };
+  }
+  return null;
 }
 
-export async function quote(partId: string): Promise<Quote | null> {
+export async function quote(partId: string, env: PricingEnv): Promise<Quote | null> {
   const hit = cache.get(partId);
   if (hit && Date.now() - hit.at < TTL) return hit.quote;
   const p = getPart(partId);
-  if (!p) return null;
-  const on = pricingEnabled();
+  if (!p || !priceable(p)) return null;
+  const on = pricingEnabled(env);
   let q: Quote | null = null;
   try {
-    if (on.digikey) q = await digikey(p);
-    if (!q && on.mouser) q = await mouser(p);
+    if (on.digikey && env.PRICING_ONLY !== "mouser") q = await digikey(p, env);
+    if (!q && on.mouser && env.PRICING_ONLY !== "digikey") q = await mouser(p, env);
   } catch {
     q = null;
   }
@@ -99,9 +118,8 @@ export async function quote(partId: string): Promise<Quote | null> {
 export function searchUrls(p: Part) {
   const k = encodeURIComponent(p.manufacturer === "Generic" ? p.name.split(" (")[0] : p.mpn);
   return {
-    digikey: `https://www.digikey.com/en/products/result?keywords=${k}`,
-    mouser: `https://www.mouser.com/c/?q=${k}`,
-    lcsc: `https://www.lcsc.com/search?q=${k}`,
-    aliexpress: `https://www.aliexpress.com/wholesale?SearchText=${k}`,
+    DigiKey: `https://www.digikey.com/en/products/result?keywords=${k}`,
+    Mouser: `https://www.mouser.com/c/?q=${k}`,
+    LCSC: `https://www.lcsc.com/search?q=${k}`,
   };
 }

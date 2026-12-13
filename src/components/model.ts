@@ -51,7 +51,6 @@ export const fmtV = (r: Range | null | undefined) =>
   !r ? "—" : Math.abs(r.max - r.min) < 0.05 ? `${trim(r.max)} V` : `${trim(r.min)}–${trim(r.max)} V`;
 export const fmtmA = (n: number) =>
   n >= 1000 ? `${trim(n / 1000, 2)} A` : n >= 10 ? `${Math.round(n)} mA` : n >= 0.1 || n === 0 ? `${trim(n, 1)} mA` : `${trim(n * 1000, 1)} µA`;
-export const fmtUSD = (n: number) => `$${n.toFixed(2)}`;
 function trim(n: number, d = 1) {
   return Number(n.toFixed(d)).toString();
 }

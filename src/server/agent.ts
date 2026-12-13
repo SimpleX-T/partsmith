@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { autoFix, plan } from "@/core";
+import { autoFix, plan } from "../core";
 import { compactAnalysis, plannerTools, SYSTEM_PROMPT, type AgentEvent, type PlannerTool } from "./tools";
 
 export type { AgentEvent } from "./tools";
 
 // Planner on Hugging Face Inference Providers (OpenAI-compatible router).
-// Token: HF_TOKEN (or HUGGINGFACE_API_KEY). Model: HF_MODEL, else the chain below.
+// The caller passes the token (Worker secret HF_TOKEN) and an optional preferred model.
 // HF picks a provider per request; if a model errors, the next one in the chain takes over.
 
 const ROUTER = "https://router.huggingface.co/v1/chat/completions";
@@ -65,17 +65,22 @@ async function complete(token: string, model: string, messages: ChatMessage[], t
   return choice;
 }
 
-export async function runAgent(text: string, emit: (e: AgentEvent) => void): Promise<void> {
+export interface AgentConfig {
+  token?: string;
+  model?: string;
+}
+
+export async function runAgent(text: string, emit: (e: AgentEvent) => void, config: AgentConfig): Promise<void> {
   const draft = plan(text);
   const fallback = (why: string) => {
     emit({ type: "status", text: why });
     emit({ type: "result", source: "rules", build: draft.build, analysis: draft.analysis, steps: draft.steps });
   };
 
-  const token = process.env.HF_TOKEN ?? process.env.HUGGINGFACE_API_KEY;
+  const token = config.token;
   if (!token) return fallback("AI planner offline (no HF_TOKEN); used the rules engine.");
 
-  const models = process.env.HF_MODEL ? [process.env.HF_MODEL, ...DEFAULT_MODELS.filter((m) => m !== process.env.HF_MODEL)] : DEFAULT_MODELS;
+  const models = config.model ? [config.model, ...DEFAULT_MODELS.filter((m) => m !== config.model)] : DEFAULT_MODELS;
   const { tools, state } = plannerTools(emit);
   const wireTools = tools.map(toOpenAiTool);
   const messages: ChatMessage[] = [

@@ -3,7 +3,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addPart, alternativesFor, analyze, getPart, searchParts, type Build, type Category, type Part } from "@/core";
-import { fmtmA, fmtUSD } from "./model";
+import { useCurrency } from "./currency";
+import { fmtmA } from "./model";
 
 
 export type DrawerMode = { mode: "swap"; key: string } | { mode: "add" } | null;
@@ -38,6 +39,7 @@ export function PartDrawer({ state, build, onClose, onPick, buyLinks }: {
   onPick: (partId: string) => void;
   buyLinks: (p: Part) => Record<string, string>;
 }) {
+  const { money } = useCurrency();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<Category | "all">("all");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -126,7 +128,7 @@ export function PartDrawer({ state, build, onClose, onPick, buyLinks }: {
                     </span>
                     <span className="flex flex-col items-end justify-between gap-1">
                       <span className="font-mono text-sm text-silk">
-                        {state.mode === "swap" ? (r.delta === 0 ? "±$0" : `${r.delta > 0 ? "+" : "−"}${fmtUSD(Math.abs(r.delta))}`) : fmtUSD(r.part.price)}
+                        {state.mode === "swap" ? (r.delta === 0 ? "same price" : `${r.delta > 0 ? "+" : "−"}${money(Math.abs(r.delta))}`) : money(r.part.price)}
                       </span>
                       <Fit errors={r.errors} warnings={r.warnings} />
                     </span>

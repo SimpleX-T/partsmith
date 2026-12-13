@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "partsmith-api",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // Comma-separated origins allowed to call the API from a browser.
+    "ALLOWED_ORIGINS": "https://simplex-t.github.io,http://localhost:3000"
+  },
+  // Per-IP cap on AI planning, so a public page can't drain the Hugging Face credits.
+  "ratelimits": [{ "name": "PLAN_LIMITER", "namespace_id": "1001", "simple": { "limit": 4, "period": 60 } }]
+  // Secrets (set with `wrangler secret put` / `wrangler secret bulk`):
+  //   HF_TOKEN, DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET, MOUSER_API_KEY, optional HF_MODEL
+}

@@ -246,3 +246,31 @@ describe("alternatives", () => {
     expect(alts[0].errors).toBe(0);
   });
 });
+
+import { currencyForCountry, formatMoney } from "@/core";
+describe("currency", () => {
+  it("maps countries to currencies, defaulting to USD", () => {
+    expect(currencyForCountry("NG")).toBe("NGN");
+    expect(currencyForCountry("de")).toBe("EUR");
+    expect(currencyForCountry("GB")).toBe("GBP");
+    expect(currencyForCountry("ZZ")).toBe("USD");
+    expect(currencyForCountry(null)).toBe("USD");
+  });
+  it("formats converted prices with the local symbol, whole units for large values", () => {
+    expect(formatMoney(14.95, "NGN", 1386.9, "en-NG")).toBe("₦20,734");
+    expect(formatMoney(14.95, "EUR", 0.93, "en-US")).toBe("€13.90");
+    expect(formatMoney(14.95, "NGN", undefined, "en-US")).toBe("$14.95");
+  });
+});
+
+import { sameListing } from "@/server/pricing";
+describe("distributor matching", () => {
+  it("requires the same maker, and exact match for short MPNs", () => {
+    const pololu = CATALOG.find((p) => p.id === "pololu-s7v8f3")!;
+    expect(sameListing(pololu, "2122", "Pololu Corporation")).toBe(true);
+    expect(sameListing(pololu, "2122", "TE Connectivity")).toBe(false);
+    expect(sameListing(pololu, "21220", "Pololu Corporation")).toBe(false);
+    const reg = CATALOG.find((p) => p.id === "lm7805")!;
+    expect(sameListing(reg, "L7805CV-DG", "STMicroelectronics")).toBe(true);
+  });
+});
