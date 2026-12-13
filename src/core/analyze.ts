@@ -661,7 +661,12 @@ export function analyze(build: Build): Analysis {
   }
 
   const supplyOf: Record<string, Range | null> = {};
-  for (const i of known.items) supplyOf[i.key] = supplyRange(ctx, i.key);
+  const drawOf: Record<string, { typ: number; max: number }> = {};
+  for (const i of known.items) {
+    supplyOf[i.key] = supplyRange(ctx, i.key);
+    const d = inputDraw(ctx, i.key);
+    drawOf[i.key] = { typ: round(d.typ, 1), max: round(d.max, 1) };
+  }
 
   const sev = { error: 0, warning: 1, info: 2 } as const;
   ctx.issues.sort((a, b) => sev[a.severity] - sev[b.severity]);
@@ -674,6 +679,7 @@ export function analyze(build: Build): Analysis {
     cost: round(known.items.reduce((a, i) => a + ctx.part(i.key).price * i.qty, 0), 2),
     batteryHours,
     supplyOf,
+    drawOf,
   };
 }
 

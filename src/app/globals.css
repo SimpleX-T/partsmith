@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --color-mask: #0e2a21;
+  --color-mask-deep: #0a1f18;
+  --color-mask-raised: #15392d;
+  --color-mask-line: #24503f;
+  --color-silk: #eceadf;
+  --color-silk-dim: #93ad9f;
+  --color-silk-faint: #5f7d6e;
+  --color-gold: #d4a04c;
+  --color-gold-bright: #f0c070;
+  --color-fault: #ff6b4a;
+  --color-caution: #f1d16a;
+  --color-led: #7fd4a8;
+
+  --font-display: var(--font-chakra), ui-sans-serif, system-ui;
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+html { background: var(--color-mask-deep); color-scheme: dark; }
+body {
+  background:
+    radial-gradient(1200px 600px at 70% -10%, #1a4636 0%, transparent 60%),
+    var(--color-mask);
+  color: var(--color-silk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Solder-mask texture: the faint via grid you see on a real board. */
+.board-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgb(236 234 223 / 0.055) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+
+::selection { background: var(--color-gold); color: var(--color-mask-deep); }
+
+:focus-visible { outline: 2px solid var(--color-gold-bright); outline-offset: 2px; border-radius: 4px; }
+
+.silk-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-silk-dim);
+}
+
+/* Current flowing along a copper trace. */
+@keyframes flow { to { stroke-dashoffset: -28; } }
+.trace-flow { stroke-dasharray: 2 12; animation: flow 1.1s linear infinite; }
+
+@keyframes blink { 50% { opacity: 0.25; } }
+.caret { animation: blink 1s steps(1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .trace-flow, .caret { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }

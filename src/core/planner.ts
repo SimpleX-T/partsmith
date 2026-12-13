@@ -284,6 +284,27 @@ function assignRail(build: Build, mcuKey: string, p: Part): Pick<BuildItem, "pow
   return best ? { power: best.power, rail: best.rail } : { power: mcuKey };
 }
 
+/** Add a catalog part to an existing build with sensible wiring (rail, driver). */
+export function addPart(build: Build, partId: string): Build {
+  const p = mustPart(partId);
+  const next: Build = { ...build, items: build.items.map((i) => ({ ...i })) };
+  const key = uniqueKey(next, p.id);
+  const item: BuildItem = { key, partId, qty: 1, role: roleFor(p) };
+  const mcu = next.items.find((i) => mustPart(i.partId).category === "mcu");
+  const root = next.items.find((i) => ["battery", "power-source"].includes(mustPart(i.partId).category));
+  if (["battery", "power-source"].includes(p.category)) {
+    // nothing to wire
+  } else if (p.motor && p.motor.kind !== "servo") {
+    item.power = root?.key;
+  } else if (p.category === "mcu") {
+    item.power = root?.key;
+  } else if (mcu && p.supply.length) {
+    Object.assign(item, assignRail(next, mcu.key, p));
+  }
+  next.items.push(item);
+  return next;
+}
+
 export interface PlanResult {
   requirements: Requirements;
   build: Build;
@@ -293,7 +314,10 @@ export interface PlanResult {
 
 export function titleFrom(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim().replace(/[.?!].*$/, "");
-  const words = clean.split(" ").slice(0, 7).join(" ");
+  const parts = clean.split(" ").slice(0, 8);
+  // Don't end a title on a dangling "on an", "with a"...
+  while (parts.length > 2 && /^(on|an|a|the|with|for|and|of|to|that|in|using|from|my)$/i.test(parts[parts.length - 1])) parts.pop();
+  const words = parts.join(" ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

@@ -216,4 +216,6 @@ export interface Analysis {
   batteryHours: number | null;
   /** Resolved supply voltage per item, for display. */
   supplyOf: Record<string, Range | null>;
+  /** Current drawn at each item's input, including everything it feeds (mA). */
+  drawOf: Record<string, { typ: number; max: number }>;
 }
